@@ -9,7 +9,7 @@ Final assignment (UAP), Machine Learning, University of Muhammadiyah Malang.
 Climate change is discussed in many kinds of text, often without being named. Keyword search can miss those sentences, or wrongly match phrases such as "political climate". This project classifies English sentences as climate-related (1) or not (0), compares two deep learning models, and serves them in a Flask web app with explanations.
 
 ## Dataset
-[ClimaText]([https://www.sustainablefinance.uzh.ch/en/research/climate-fever/climatext.html](https://huggingface.co/datasets/eci-io/climate-evaluation/tree/main/ClimaText)) (Varini et al., 2020), Wiki-Doc files.
+[ClimaText]([https://huggingface.co/datasets/eci-io/climate-evaluation/tree/main/ClimaText]) (Varini et al., 2020), Wiki-Doc files.
 
 | Split | Label 0 | Label 1 | Total |
 |---|---|---|---|
