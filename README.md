@@ -1,41 +1,122 @@
-# ClimaScan: Deteksi Topik Perubahan Iklim
+# ClimaScan
+### Climate Change Topic Classification Using BiLSTM and DistilBERT with LIME Explanations
 
-## Deskripsi
-Perubahan iklim dibahas di banyak teks, sering secara implisit. Proyek ini mengklasifikasikan kalimat bahasa Inggris (iklim / bukan) dan membandingkan BiLSTM dengan DistilBERT.
+Final assignment (UAP), Machine Learning, University of Muhammadiyah Malang.
+
+**Contents:** [Overview](#overview) · [Dataset](#dataset) · [Models](#models) · [Results](#results-and-analysis) · [Features](#web-features) · [Installation](#installation) · [Structure](#project-structure) · [Live Demo](#live-demo)
+
+## Overview
+Climate change is discussed in many kinds of text, often without being named. Keyword search can miss those sentences, or wrongly match phrases such as "political climate". This project classifies English sentences as climate-related (1) or not (0), compares two deep learning models, and serves them in a Flask web app with explanations.
 
 ## Dataset
-ClimaText (Varini dkk., 2020): https://www.sustainablefinance.uzh.ch/en/research/climate-fever/climatext.html
+[ClimaText](https://www.sustainablefinance.uzh.ch/en/research/climate-fever/climatext.html) (Varini et al., 2020), Wiki-Doc files.
 
-| Split | Baris |
+| Split | Label 0 | Label 1 | Total |
+|---|---|---|---|
+| Train | 57,925 | 57,922 | 115,847 |
+| Dev | 1,809 | 1,809 | 3,618 |
+| Test | 1,913 | 1,913 | 3,826 |
+
+Classes are balanced. The median sentence length is 18 words (label 0) and 21 words (label 1), and only 0.5% of train sentences exceed 64 words. Duplicate train sentences, and train sentences also found in dev or test, are removed before training. No augmentation is used. See `eda.ipynb`.
+
+![Label distribution](static/eda_label.png)
+![Sentence length](static/eda_panjang.png)
+![Frequent words](static/eda_kata.png)
+
+## Models
+
+**BiLSTM (trained from scratch)**
+```
+Tokens (64) -> Embedding(128) -> Bidirectional LSTM(128) -> Dropout(0.4) -> Linear(2)
+```
+Vocabulary up to 30,000 words, batch 128, learning rate 1e-3, 3 epochs.
+
+**DistilBERT (transfer learning)**
+```
+Tokens (96) -> distilbert-base-uncased -> Classification head (2)
+```
+Fine-tuned with batch 32, learning rate 2e-5, 1 epoch.
+
+Both use AdamW and cross-entropy loss. The checkpoint with the best dev macro F1 is evaluated on the test set.
+
+## Results and Analysis
+
+| Model | Accuracy | Precision | Recall | F1 (macro) |
+|---|---|---|---|---|
+| BiLSTM | 82.17% | 82.70% | 82.17% | 82.10% |
+| **DistilBERT** | **89.60%** | **89.60%** | **89.60%** | **89.60%** |
+
+![Model comparison](static/comparison.png)
+
+### Per class
+
+| Model | Class | Precision | Recall | F1 |
+|---|---|---|---|---|
+| BiLSTM | Not climate | 78.56% | 88.50% | 83.23% |
+| BiLSTM | Climate | 86.83% | 75.85% | 80.97% |
+| DistilBERT | Not climate | 89.27% | 90.02% | 89.64% |
+| DistilBERT | Climate | 89.93% | 89.18% | 89.55% |
+
+### Confusion matrices
+
+| BiLSTM | DistilBERT |
 |---|---|
-| Train | 115.847 |
-| Dev | 3.618 |
-| Test | 3.826 |
-| Total | 123.291 |
+| ![BiLSTM](static/cm_BiLSTM.png) | ![DistilBERT](static/cm_DistilBERT.png) |
 
-Duplikat dan kalimat train yang muncul di dev/test dibuang saat training. Tanpa augmentasi.
-**Keterbatasan:** label diberikan per dokumen, sehingga tidak semua kalimat berlabel 1 benar-benar membahas iklim.
+### Error analysis
 
-## Instalasi
+| Model | False positives | False negatives | Total errors |
+|---|---|---|---|
+| BiLSTM | 220 | 462 | 682 |
+| DistilBERT | 191 | 207 | 398 |
+
+- DistilBERT makes about 42% fewer errors than BiLSTM.
+- BiLSTM misses climate sentences about twice as often as it raises false alarms, so its climate recall is low (75.85%).
+- DistilBERT's errors are nearly balanced between the two classes.
+- A likely reason for the gap is that DistilBERT starts with pretrained language knowledge and uses context through self-attention.
+
+**Limitation.** Wiki-Doc labels are assigned per article, not per sentence, so some sentences labelled 1 are not about climate change.
+
+## Web Features
+- Analyze one sentence or a short paragraph, with scores from both models.
+- LIME word explanations for each sentence.
+- Model performance view and dataset browser with search and filters.
+- Shuffled example sentences and CSV export.
+
+## Installation
+Requires Python 3.10 or higher.
+
 ```bash
+git clone https://github.com/jelitaaufa/UAP_ML_ClimateChange.git
+cd UAP_ML_ClimateChange
 pip install pdm
 pdm install
-pdm run python train.py   # butuh GPU, disarankan Google Colab
-pdm run python app.py     # http://localhost:7860
+pdm run python train.py --lstm-epochs 3 --bert-epochs 1
+pdm run python app.py
+```
+Open http://localhost:7860.
+
+The DistilBERT weights exceed GitHub's file size limit, so training is needed to recreate them (several hours on a CPU).
+
+## Project Structure
+```
+app.py                   Flask server
+common.py                preprocessing, BiLSTM, model loading
+train.py                 training and evaluation
+climascan_training.ipynb training notebook
+eda.ipynb                exploratory data analysis
+templates/index.html     web interface
+static/                  plots
+artifacts/               BiLSTM weights, vocabulary, metrics
+data/                    ClimaText Wiki-Doc files
+pyproject.toml           PDM dependencies
 ```
 
-## Model
-- **BiLSTM:** embedding 128, LSTM dua arah 128 unit, dropout 0.4. Baseline yang dilatih dari nol.
-- **DistilBERT:** fine-tuning `distilbert-base-uncased`, learning rate 2e-5.
-
-Model terbaik dipilih berdasarkan macro F1 di dev, lalu dievaluasi di test.
-
-## Hasil dan Analisis
-_Isi dari `artifacts/metrics.json` setelah training._
-
-![Perbandingan](static/comparison.png)
-![CM BiLSTM](static/cm_BiLSTM.png)
-![CM DistilBERT](static/cm_DistilBERT.png)
-
 ## Live Demo
-_Isi link setelah deploy._
+TODO: add the demo link.
+
+## Author
+Jelita Aufa
+
+## Reference
+Varini, F. S., Boyd-Graber, J., Ciaramita, M., & Leippold, M. (2020). *ClimaText: A Dataset for Climate Change Topic Detection.*
