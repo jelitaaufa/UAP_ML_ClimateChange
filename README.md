@@ -113,7 +113,9 @@ pyproject.toml           PDM dependencies
 ```
 
 ## Live Demo
-TODO: add the demo link.
+[Open ClimaScan](https://structure-sunday-donor-illinois.trycloudflare.com)
+
+This is a temporary Cloudflare Tunnel link. It works only while the host laptop is running the app.
 
 ## Author
 Jelita Aufa
