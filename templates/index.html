@@ -1,0 +1,93 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClimaScan</title><link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f6f0e1;--card:#fffbf0;--ink:#173a2a;--mut:#65776a;--line:#e5dac0;--acc:#1f6b47;--deep:#0f3d2a;--cream:#f3e7c9;--bad:#b9855a}
+*{box-sizing:border-box}body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);display:flex;min-height:100vh;background:radial-gradient(circle at 100% 0,#dfe8cf 0,transparent 40%),var(--bg)}
+h1,h2,h3,.big{font-family:Fraunces,Georgia,serif}
+nav{width:230px;flex:none;padding:28px 16px;background:linear-gradient(170deg,var(--deep),var(--acc));color:var(--cream)}nav h1{font-size:1.6rem;margin:0 0 28px}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--cream);margin:6px 0}nav button:hover{background:#ffffff1c}nav button.on{background:var(--cream);color:var(--deep);font-weight:700}
+main{flex:1;min-width:0;max-width:1150px;margin:auto;padding:28px}
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:34px;margin-bottom:18px;background:linear-gradient(120deg,var(--deep),#2d7d55);color:var(--cream)}
+.hero:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-60px;top:-90px;border:38px solid #f3e7c922}
+.hero h2{font-size:2rem;margin:0 0 8px;max-width:560px}.hero p{margin:0;opacity:.85}
+button,textarea,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 15px}button{cursor:pointer;transition:transform .15s,box-shadow .15s}button:hover{transform:translateY(-2px);box-shadow:0 6px 16px #173a2a22}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #6fa582}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-bottom:16px}.two{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;min-width:0;overflow-x:auto;box-shadow:0 10px 30px #173a2a12;animation:up .4s ease}@keyframes up{from{opacity:0;transform:translateY(10px)}}
+h3{margin:0 0 12px;font-size:1.05rem}textarea{width:100%;background:#fdf6e4;resize:vertical}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.go{background:var(--acc);border:0;color:var(--cream);font-weight:700;padding-inline:28px;margin-left:auto}.mut{color:var(--mut);font-size:.85rem}.big{font-size:2.4rem;color:var(--acc);margin-bottom:10px}
+.gauge{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;margin:auto;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--cream) 0)}
+.gauge b{background:var(--card);width:112px;height:112px;border-radius:50%;display:grid;place-items:center;font:700 1.8rem Fraunces,Georgia,serif}
+.sent{display:block;width:100%;text-align:left;margin-bottom:10px;border-left:6px solid var(--bad);background:#f8eedb}.sent.yes{border-left-color:var(--acc);background:#e7eedb}.sent.on{outline:2px solid var(--acc)}
+.bar{display:grid;grid-template-columns:100px 1fr 60px;gap:10px;align-items:center;margin:9px 0;font-size:.85rem}.track{background:var(--cream);border-radius:9px;height:12px;overflow:hidden}.fill{height:100%;border-radius:9px}
+img{max-width:100%;border-radius:12px;mix-blend-mode:multiply}[hidden]{display:none!important}
+@media(max-width:720px){body{display:block}nav{width:auto;display:flex;flex-wrap:wrap;gap:6px;padding:14px}nav h1{width:100%;margin:0}nav button{width:auto}main{padding:12px}.hero{padding:22px}.hero h2{font-size:1.5rem}.go{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<nav><h1>ClimaScan</h1><button class="on" data-tab="scan">Analisis</button><button data-tab="perf">Performa Model</button><button data-tab="ds">Dataset</button><button data-tab="info">Tentang</button></nav>
+<main>
+<div id="scan">
+<header class="hero"><h2>Apakah teks ini membahas perubahan iklim?</h2><p>Bandingkan BiLSTM dan DistilBERT, lalu lihat kata yang memengaruhi prediksinya.</p></header>
+<section class="card" style="margin-bottom:14px"><h3>Teks berbahasa Inggris</h3><textarea id="text" rows="5" placeholder="Paste a paragraph here…"></textarea>
+<div class="row"><button class="ex" data-kind="mix">Contoh campuran</button>
+<button class="ex" data-kind="tricky">Contoh menjebak</button>
+<select id="model" aria-label="Model"><option>DistilBERT</option><option>BiLSTM</option></select><button class="go" id="go">Analisis</button></div><p id="status" class="mut" aria-live="polite"></p></section>
+<div id="result" hidden>
+<div class="grid"><section class="card"><div id="gauge" class="gauge"><b></b></div><p class="mut" style="text-align:center">kalimat bertopik iklim</p></section>
+<section class="card"><h3>Jumlah kalimat</h3><div class="big" id="total"></div><h3>Terdeteksi iklim</h3><div class="big" id="hit"></div></section>
+<section class="card"><h3>Model berbeda pendapat</h3><div class="big" id="diff"></div><button id="csv">Unduh CSV</button></section></div>
+<div class="grid two"><section class="card"><h3>Per kalimat (klik untuk penjelasan)</h3><div id="list"></div></section>
+<section class="card"><h3>Kenapa? (LIME)</h3><p id="picked" class="mut"></p><div id="words"></div><p class="mut">Hijau mendorong ke “iklim”, cokelat ke “bukan iklim”.</p></section></div></div></div>
+<div id="perf" hidden><div class="grid">{% for n,v in metrics.items() %}<section class="card"><h3>{{n}}</h3>{% for k in ["accuracy","precision","recall","f1"] %}<div class="bar"><span>{{k}}</span><div class="track"><div class="fill" style="width:{{v[k]*100}}%;background:var(--acc)"></div></div><b>{{"%.1f"|format(v[k]*100)}}%</b></div>{% endfor %}</section>{% endfor %}</div>
+<div class="grid"><section class="card"><h3>Confusion matrix BiLSTM</h3><img src="/static/cm_BiLSTM.png" alt="Confusion matrix BiLSTM"></section><section class="card"><h3>Confusion matrix DistilBERT</h3><img src="/static/cm_DistilBERT.png" alt="Confusion matrix DistilBERT"></section></div></div>
+<div id="ds" hidden><section class="card"><h3>Isi dataset ClimaText</h3>
+<div class="row"><select id="split" aria-label="Split"><option>Train</option><option>Dev</option><option>Test</option></select>
+<select id="label" aria-label="Label"><option value="">Semua label</option><option value="1">1 (iklim)</option><option value="0">0 (bukan iklim)</option></select>
+<input id="q" placeholder="Cari kata, tekan Enter" aria-label="Cari" style="font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 15px"></div>
+<p class="mut" id="dsinfo"></p><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th>Judul artikel</th><th>Kalimat</th><th>Label</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="row"><button id="prev">Sebelumnya</button><button id="next">Berikutnya</button></div></section></div>
+<div id="info" hidden><section class="card"><h3>Dataset: ClimaText (Wiki-Doc)</h3><p>Train 115.847 · Dev 3.618 · Test 3.826 kalimat, dua kelas.</p><p>BiLSTM dilatih dari nol, DistilBERT memakai model pretrained.</p><p class="mut">Label diberikan per artikel, jadi prediksi per kalimat bisa keliru.</p></section></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let data=[],run=0;
+async function post(url,obj){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});const d=await r.json();if(!r.ok)throw new Error(d.error);return d}
+function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>{x.classList.toggle('on',x===b);$(x.dataset.tab).hidden=x!==b})});
+function render(){
+  const m=$('model').value,hit=data.filter(s=>s[m]>=.5).length,p=Math.round(hit/data.length*100);
+  $('gauge').style.setProperty('--p',p);$('gauge').firstChild.textContent=p+'%';$('total').textContent=data.length;$('hit').textContent=hit;
+  $('diff').textContent=data.filter(s=>(s.BiLSTM>=.5)!==(s.DistilBERT>=.5)).length;
+  $('list').replaceChildren(...data.map(s=>{const b=el('button','sent'+(s[m]>=.5?' yes':''));
+    b.append(el('div','',s.text),el('div','mut',`DistilBERT ${(s.DistilBERT*100).toFixed(1)}% · BiLSTM ${(s.BiLSTM*100).toFixed(1)}%`));b.onclick=()=>explain(s.text,b);return b}));
+  explain(data[0].text,$('list').firstChild);
+}
+async function explain(text,btn){
+  const id=++run;document.querySelectorAll('.sent').forEach(x=>x.classList.toggle('on',x===btn));
+  $('picked').textContent=text;$('words').textContent='Menghitung penjelasan…';
+  try{const d=await post('/explain',{text,model:$('model').value});if(id!==run)return;
+    const max=Math.max(...d.words.map(w=>Math.abs(w[1])),1e-9);
+    $('words').replaceChildren(...d.words.map(([w,v])=>{const row=el('div','bar'),t=el('div','track'),f=el('div','fill');
+      f.style.width=Math.abs(v)/max*100+'%';f.style.background=v>0?'var(--acc)':'var(--bad)';t.append(f);row.append(el('span','',w),t,el('b','',v.toFixed(3)));return row}))}
+  catch(e){if(id===run)$('words').textContent='Gagal menghitung penjelasan.'}
+}
+$('go').onclick=async()=>{$('go').disabled=true;$('status').textContent='Menganalisis…';
+  try{data=(await post('/analyze',{text:$('text').value})).sentences;$('result').hidden=false;$('status').textContent='';render()}
+  catch(e){$('result').hidden=true;$('status').textContent=e.message}finally{$('go').disabled=false}};
+const climate=["Rising emissions are warming the oceans.","Coral reefs are bleaching as sea temperatures climb.","Melting glaciers are raising global sea levels.","Governments agreed to cut carbon dioxide output.","Longer droughts are linked to global warming.","Solar and wind power can reduce greenhouse gases."],
+other=["The museum opens daily at nine.","The band released their second album in 2004.","She studied law before entering politics.","The bridge connects the two sides of the city.","He scored twice in the final match.","The library holds thousands of old maps."],
+tricky=["The scent of rain on warm asphalt makes the afternoon feel quiet.","He studied the political climate of the era.","The greenhouse in the garden sells fresh tomatoes.","The team suffered a meltdown in the second half.","Her new album is titled Global Warming.","The office temperature was set too low.","A storm of criticism followed the announcement.","The solar system has eight planets."];
+const pick=(a,n)=>[...a].sort(()=>Math.random()-.5).slice(0,n);
+document.querySelectorAll('.ex').forEach(b=>b.onclick=()=>{if($('go').disabled)return;
+  const s=b.dataset.kind==='mix'?[...pick(climate,2),...pick(other,1)]:pick(tricky,3);
+  $('text').value=pick(s,s.length).join(' ');$('go').click()});
+$('model').onchange=()=>data.length&&render();
+$('csv').onclick=()=>{const rows=[['sentence','DistilBERT','BiLSTM'],...data.map(s=>[`"${s.text.replace(/"/g,'""')}"`,s.DistilBERT,s.BiLSTM])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='hasil_climascan.csv';a.click()};
+let page=1,pages=1;
+async function load(n){
+  const r=await fetch('/dataset?'+new URLSearchParams({split:$('split').value,label:$('label').value,q:$('q').value,page:n}));const d=await r.json();
+  page=d.page;pages=d.pages;$('dsinfo').textContent=`${d.total.toLocaleString('id-ID')} baris · halaman ${page} dari ${pages}`;
+  $('rows').replaceChildren(...d.rows.map(x=>{const tr=el('tr','');for(const v of [x.title,x.sentence,x.label]){const td=el('td','',v);td.style.cssText='padding:10px;border-top:1px solid var(--line);vertical-align:top';tr.append(td)}return tr}));
+  $('prev').disabled=page<=1;$('next').disabled=page>=pages;
+}
+$('split').onchange=$('label').onchange=$('q').onchange=()=>load(1);$('prev').onclick=()=>load(page-1);$('next').onclick=()=>load(page+1);load(1);
+</script></body></html>
